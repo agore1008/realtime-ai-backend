@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Realtime Chat</title>
+  <style>
+    body { font-family: Arial; }
+    #chat { border: 1px solid #ccc; padding: 10px; height: 300px; overflow-y: auto; }
+    .user { color: blue; margin: 5px 0; }
+    .ai { color: green; margin: 5px 0; }
+  </style>
+</head>
+<body>
+
+<h3>Realtime AI Backend Test</h3>
+
+<div id="chat"></div>
+
+<input id="message" placeholder="Type a message" />
+<button onclick="sendMessage()">Send</button>
+
+<script>
+  const chat = document.getElementById("chat");
+  let currentAIMessage = null;
+
+  const sessionId = "session_" + Date.now();
+  chat.innerHTML += `<div><b>Session:</b> ${sessionId}</div>`;
+
+  const ws = new WebSocket(`ws://localhost:8000/ws/session/${sessionId}`);
+
+  ws.onopen = () => {
+    chat.innerHTML += `<div><i>Connected</i></div>`;
+  };
+
+  ws.onmessage = (event) => {
+    // Stream tokens into the same AI message
+    if (!currentAIMessage) {
+      currentAIMessage = document.createElement("div");
+      currentAIMessage.className = "ai";
+      currentAIMessage.textContent = "AI: ";
+      chat.appendChild(currentAIMessage);
+    }
+    currentAIMessage.textContent += event.data;
+    chat.scrollTop = chat.scrollHeight;
+  };
+
+  function sendMessage() {
+    const input = document.getElementById("message");
+    const msg = input.value;
+    if (!msg) return;
+
+    // Reset AI message for next response
+    currentAIMessage = null;
+
+    const userDiv = document.createElement("div");
+    userDiv.className = "user";
+    userDiv.textContent = "You: " + msg;
+    chat.appendChild(userDiv);
+
+    ws.send(msg);
+    input.value = "";
+  }
+</script>
+
+</body>
+</html>
